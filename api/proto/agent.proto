@@ -1,0 +1,54 @@
+// Agent service protocol buffer definitions.
+//
+// TODO: Finalize message types and add all service RPCs.
+
+syntax = "proto3";
+
+package openclaw.agent.v1;
+
+option go_package = "github.com/openclaw/openclaw-platform/api/gen/agent/v1";
+
+// AgentService manages agent lifecycle.
+service AgentService {
+  rpc RegisterAgent(RegisterAgentRequest) returns (RegisterAgentResponse);
+  rpc GetAgent(GetAgentRequest) returns (GetAgentResponse);
+  rpc ListAgents(ListAgentsRequest) returns (ListAgentsResponse);
+  rpc UpdateAgentStatus(UpdateAgentStatusRequest) returns (UpdateAgentStatusResponse);
+}
+
+message RegisterAgentRequest {
+  string name = 1;
+  repeated string capabilities = 2;
+}
+
+message RegisterAgentResponse {
+  string agent_id = 1;
+}
+
+message GetAgentRequest {
+  string agent_id = 1;
+}
+
+message GetAgentResponse {
+  string agent_id = 1;
+  string name = 2;
+  string status = 3;
+  repeated string capabilities = 4;
+}
+
+message ListAgentsRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListAgentsResponse {
+  repeated GetAgentResponse agents = 1;
+  string next_page_token = 2;
+}
+
+message UpdateAgentStatusRequest {
+  string agent_id = 1;
+  string status = 2;
+}
+
+message UpdateAgentStatusResponse {}

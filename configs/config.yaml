@@ -1,0 +1,36 @@
+# OpenClaw Platform Configuration Template
+#
+# Copy this file and adjust values for your environment.
+# Environment variables override these values.
+
+environment: development
+
+server:
+  http_port: 8080
+  grpc_port: 9090
+  read_timeout: 30s
+  write_timeout: 30s
+
+database:
+  host: localhost
+  port: 5432
+  user: openclaw
+  password: openclaw
+  name: openclaw
+  sslmode: disable
+  max_open_conns: 25
+  max_idle_conns: 5
+
+redis:
+  host: localhost
+  port: 6379
+  db: 0
+  password: ""
+
+logging:
+  level: info    # debug, info, warn, error
+  format: json   # json, text
+
+auth:
+  jwt_secret: "CHANGE_ME_IN_PRODUCTION"
+  token_expiry: 24h

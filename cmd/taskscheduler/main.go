@@ -3,11 +3,6 @@
 // The Task Scheduler distributes tasks across available agents based on
 // capabilities, load, priority, and dependencies. It manages task queues,
 // retries, and completion tracking.
-//
-// TODO: Add dependencies:
-//   - gRPC server
-//   - Redis for task queues
-//   - PostgreSQL for task persistence
 package main
 
 import (
@@ -19,6 +14,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/openclaw/openclaw-platform/internal/taskscheduler"
 	"github.com/openclaw/openclaw-platform/pkg/config"
 	"github.com/openclaw/openclaw-platform/pkg/logger"
 )
@@ -29,11 +25,17 @@ func main() {
 
 	l.Info("starting Task Scheduler", "port", cfg.Port)
 
+	store := taskscheduler.NewMemoryTaskStore()
+	svc := taskscheduler.NewTaskSchedulerService(store)
+	handler := taskscheduler.NewHandler(svc)
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		fmt.Fprintln(w, `{"status":"ok","service":"taskscheduler"}`)
 	})
+
+	handler.RegisterRoutes(mux)
 
 	server := &http.Server{
 		Addr:    fmt.Sprintf(":%d", cfg.Port),

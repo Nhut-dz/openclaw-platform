@@ -3,11 +3,6 @@
 // The Agent Manager handles agent lifecycle management including registration,
 // state tracking, capability discovery, and health monitoring of all agents
 // in the platform.
-//
-// TODO: Add dependencies:
-//   - gRPC server
-//   - PostgreSQL client (pgx)
-//   - Redis client for agent state caching
 package main
 
 import (
@@ -19,6 +14,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/openclaw/openclaw-platform/internal/agentmanager"
 	"github.com/openclaw/openclaw-platform/pkg/config"
 	"github.com/openclaw/openclaw-platform/pkg/logger"
 )
@@ -29,11 +25,22 @@ func main() {
 
 	l.Info("starting Agent Manager", "port", cfg.Port)
 
+	// Initialise in-memory store, service, and HTTP handler.
+	store := agentmanager.NewMemoryAgentStore()
+	svc := agentmanager.NewAgentManagerService(store)
+	handler := agentmanager.NewHandler(svc)
+
 	mux := http.NewServeMux()
-	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+
+	// Health check endpoint.
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		fmt.Fprintln(w, `{"status":"ok","service":"agentmanager"}`)
 	})
+
+	// Register agent manager REST routes.
+	handler.RegisterRoutes(mux)
 
 	server := &http.Server{
 		Addr:    fmt.Sprintf(":%d", cfg.Port),
@@ -48,6 +55,8 @@ func main() {
 			log.Fatalf("failed to start server: %v", err)
 		}
 	}()
+
+	l.Info("Agent Manager is ready", "port", cfg.Port)
 
 	<-ctx.Done()
 	l.Info("shutting down Agent Manager")

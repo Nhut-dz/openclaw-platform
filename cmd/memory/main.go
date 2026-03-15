@@ -1,13 +1,7 @@
 // Package main is the entry point for the Memory service.
 //
-// The Memory service provides persistent long-term and ephemeral short-term
-// memory storage for agents. It supports vector similarity search for
-// context retrieval and conversation history management.
-//
-// TODO: Add dependencies:
-//   - gRPC server
-//   - PostgreSQL with pgvector extension
-//   - Redis for short-term memory / caching
+// The Memory service provides persistent key-value memory storage for agents
+// with namespacing, TTL-based expiration, and prefix search.
 package main
 
 import (
@@ -19,6 +13,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/openclaw/openclaw-platform/internal/memory"
 	"github.com/openclaw/openclaw-platform/pkg/config"
 	"github.com/openclaw/openclaw-platform/pkg/logger"
 )
@@ -29,11 +24,22 @@ func main() {
 
 	l.Info("starting Memory Service", "port", cfg.Port)
 
+	// Build service stack: store -> service -> handler.
+	store := memory.NewMemoryMapStore()
+	svc := memory.NewMemoryService(store)
+	handler := memory.NewHandler(svc)
+
 	mux := http.NewServeMux()
-	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+
+	// Health check.
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		fmt.Fprintln(w, `{"status":"ok","service":"memory"}`)
 	})
+
+	// Register memory routes.
+	handler.RegisterRoutes(mux)
 
 	server := &http.Server{
 		Addr:    fmt.Sprintf(":%d", cfg.Port),
